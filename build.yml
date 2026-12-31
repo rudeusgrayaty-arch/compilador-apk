@@ -1,10 +1,12 @@
+name: Build APK
+
 on:
   workflow_dispatch:
     inputs:
       app_name:
         description: 'Nome do Aplicativo'
         required: true
-        default: 'MeuApp'
+        default: 'ObsidianApp'
       files_json:
         description: 'Arquivos do projeto em JSON'
         required: true
@@ -21,16 +23,24 @@ jobs:
           java-version: '17'
 
       - name: Extrair arquivos enviados pela IA
+        env:
+          FILES_JSON: ${{ github.event.inputs.files_json }}
         run: |
-          python3 -c '
+          python3 - << 'EOF'
           import json, os
-          data = json.loads("""${{ github.event.inputs.files_json }}""")
-          for f in data:
+
+          raw = os.environ.get("FILES_JSON", "[]")
+          data = json.loads(raw)
+
+          # Aceita lista direta [...] ou objeto {"files": [...]}
+          files = data if isinstance(data, list) else data.get("files", [])
+
+          for f in files:
               path = f["path"]
               os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
               with open(path, "w", encoding="utf-8") as file:
                   file.write(f["content"])
-          '
+          EOF
 
       - name: Configurar Gradle Wrapper
         run: |
